@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase, mensajeError } from '../../lib/supabase'
@@ -18,7 +17,6 @@ export default function Eventos() {
     if (error) setError(mensajeError(error))
     setEventos(data ?? [])
   }
-
   useEffect(() => { cargar() }, [])
 
   const crear = async (ev) => {
@@ -68,11 +66,12 @@ export default function Eventos() {
                 {e.activo
                   ? <span className="rounded-full bg-sena-claro px-2 py-0.5 font-semibold text-sena-oscuro">● Activo</span>
                   : <span className="rounded-full bg-gray-100 px-2 py-0.5 font-semibold text-gray-500">○ Inactivo</span>}
-                {e.resultados_publicos && <> · <span className="font-medium text-amber-700">Resultados publicados</span></>}
+                {e.resultados_publicos && <> · <span className="font-medium text-amber-700">Vista de evaluaciones activa</span></>}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <BotonActivo evento={e} onCambio={cargar} />
+              <BotonActivo evento={e} campo="resultados_publicos" onCambio={cargar} />
               <Link to={`/admin/evento/${e.id}`} className="btn-secundario">Abrir</Link>
               <button className="btn-peligro" onClick={() => eliminar(e)}>Eliminar</button>
             </div>

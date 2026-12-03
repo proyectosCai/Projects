@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, mensajeError } from '../../lib/supabase'
@@ -47,10 +46,16 @@ export default function EventoConfig() {
             {evento.activo
               ? <span className="font-semibold text-sena-oscuro">● Activo: los jurados pueden calificar</span>
               : <span className="font-semibold text-gray-500">○ Inactivo: los jurados no lo ven</span>}
+            {' · '}{evento.resultados_publicos
+              ? <span className="font-semibold text-amber-700">Vista de evaluaciones activa</span>
+              : <span className="text-gray-500">Vista de evaluaciones desactivada</span>}
             {' · '}{nCalificaciones} calificaciones registradas
           </p>
         </div>
-        <BotonActivo evento={evento} onCambio={cargar} grande />
+        <div className="flex flex-wrap gap-2">
+          <BotonActivo evento={evento} campo="resultados_publicos" onCambio={cargar} grande />
+          <BotonActivo evento={evento} onCambio={cargar} grande />
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1 rounded-2xl bg-white/80 p-1 shadow-sm backdrop-blur-sm">
@@ -63,7 +68,7 @@ export default function EventoConfig() {
         ))}
       </div>
 
-      {pestana === 'Datos' && <DatosEvento key={String(evento.activo)} {...props} />}
+      {pestana === 'Datos' && <DatosEvento key={`${evento.activo}-${evento.resultados_publicos}`} {...props} />}
       {pestana === 'Rúbrica' && <Rubrica {...props} />}
       {pestana === 'Fichas y proyectos' && <Fichas {...props} />}
       {pestana === 'Evaluadores' && <Evaluadores {...props} />}

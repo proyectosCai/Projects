@@ -22,17 +22,7 @@ export default function Inicio() {
         <ElegirEvento destino="jurado" embebido />
       </section>
 
-      <SeccionResultados />
     </div>
   )
 }
 
-function SeccionResultados() {
-  return (
-    <section>
-      <h2 className="mb-1 text-2xl font-bold text-sena-oscuro">Resultados publicados</h2>
-      <p className="mb-4 text-gray-700">Consulta el podio de cada ficha.</p>
-      <ElegirEvento destino="publico" embebido />
-    </section>
-  )
-}
