@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase, mensajeError } from '../../lib/supabase'
@@ -17,6 +18,7 @@ export default function Eventos() {
     if (error) setError(mensajeError(error))
     setEventos(data ?? [])
   }
+
   useEffect(() => { cargar() }, [])
 
   const crear = async (ev) => {
