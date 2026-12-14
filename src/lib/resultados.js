@@ -1,4 +1,4 @@
-import { preguntasDe, seccionesDe, asignado } from './rubrica'
+import { preguntasDe, seccionesDe, asignado, indicesDe, seccionesFicha } from './rubrica'
 const promedio = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
 export const redondear = (n, d = 2) => (n == null ? null : Math.round(n * 10 ** d) / 10 ** d)
 
@@ -22,13 +22,13 @@ export function calcularResultados({ evento, fichas, evaluadores, calificaciones
       const porPregunta = Array.from({ length: nPreg }, (_, i) =>
         redondear(promedio(cs.map((c) => c.puntajes?.[i]).filter((v) => v != null))))
       const calificadoPor = new Set(cs.map((c) => c.evaluador_id))
-      const asignados = evaluadores.filter((e) => asignado(e, { ...p, ficha_id: f.id }))
+      const asignados = evaluadores.filter((e) => asignado(e, { ...p, ficha_id: f.id }) && indicesDe(evento, e, f.id).length > 0)
       return {
         ...p,
         nEvaluaciones: cs.length,
         promedio: cs.length ? redondear(porPregunta.reduce((a, v) => a + (v ?? 0), 0)) : null,
         porPregunta,
-        porSeccion: Object.fromEntries(secciones.map((sec) => [sec,
+        porSeccion: Object.fromEntries(secciones.filter((sec) => seccionesFicha(evento, f.id).includes(sec)).map((sec) => [sec,
           redondear(preguntas.reduce((a, q, i) => a + (q.seccion === sec ? (porPregunta[i] ?? 0) : 0), 0))])),
         detalle: cs
           .map((c) => ({ ...c, evaluador: nombreEval[c.evaluador_id] ?? '—' }))

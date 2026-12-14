@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, mensajeError } from '../../../lib/supabase'
-import { seccionesDe, leCorresponde, tieneAsignacion } from '../../../lib/rubrica'
+import { seccionesDe, leCorresponde, tieneAsignacion, indicesDe } from '../../../lib/rubrica'
 import { etiquetaGrupo } from '../../../lib/grupos'
 
 export default function Evaluadores({ evento }) {
@@ -86,7 +86,7 @@ export default function Evaluadores({ evento }) {
             <button onClick={() => setAbierto(abierto === ev.id ? null : ev.id)}
               className={`w-full rounded-lg px-3 py-1.5 text-left text-xs font-medium transition ${tieneAsignacion(ev)
                 ? 'bg-amber-50 text-amber-800 hover:bg-amber-100' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}>
-              📌 {resumen(ev, fichas)} <span className="float-right">{abierto === ev.id ? '▴' : 'Cambiar ▾'}</span>
+              📌 {resumen(ev, fichas, evento)} <span className="float-right">{abierto === ev.id ? '▴' : 'Cambiar ▾'}</span>
             </button>
             {abierto === ev.id && (
               <Asignacion ev={ev} fichas={fichas} onGuardar={async (cambios) => {
@@ -108,8 +108,13 @@ export default function Evaluadores({ evento }) {
   )
 }
 
-function resumen(ev, fichas) {
-  if (!tieneAsignacion(ev)) return 'Califica todo el evento'
+function resumen(ev, fichas, evento) {
+  if (!tieneAsignacion(ev)) {
+    const visibles = fichas.filter((f) => indicesDe(evento, ev, f.id).length > 0)
+    if (visibles.length === fichas.length) return 'Califica todo el evento'
+    if (visibles.length === 0) return '⚠ Sus secciones no aplican a ninguna ficha: no verá proyectos'
+    return 'Por su especialidad ve: ' + visibles.map(etiquetaGrupo).join(' · ')
+  }
   const nf = fichas.filter((f) => (ev.fichas ?? []).includes(f.id)).map(etiquetaGrupo)
   const np = fichas.flatMap((f) => f.proyectos).filter((p) => (ev.proyectos ?? []).includes(p.id)).map((p) => p.nombre)
   return 'Asignado a: ' + [...nf, ...np].join(' · ')

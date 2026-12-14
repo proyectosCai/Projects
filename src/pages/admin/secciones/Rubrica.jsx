@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase, mensajeError } from '../../../lib/supabase'
 import { RUBRICA_BASE } from '../../../lib/rubricaBase'
 import { preguntasDe, seccionesDe } from '../../../lib/rubrica'
 import { color, degradado } from '../../../lib/colores'
+import { etiquetaGrupo } from '../../../lib/grupos'
 
 export default function Rubrica({ evento, nCalificaciones, recargar }) {
   const [secciones, setSecciones] = useState(seccionesDe(evento))
@@ -11,6 +12,19 @@ export default function Rubrica({ evento, nCalificaciones, recargar }) {
   const [min, setMin] = useState(evento.escala_min)
   const [max, setMax] = useState(evento.escala_max)
   const [estado, setEstado] = useState('')
+  const [fichasSec, setFichasSec] = useState(evento.secciones_fichas ?? {})   // { seccion: [fichaId] }
+  const [fichas, setFichas] = useState([])
+  useEffect(() => {
+    supabase.from('fichas').select('id, numero, tipo_grupo').eq('evento_id', evento.id).order('orden').order('numero')
+      .then(({ data }) => setFichas(data ?? []))
+  }, [evento.id])
+  const alternarFicha = (sec, id) => setFichasSec((m) => {
+    const actual = m[sec] ?? []
+    const nueva = actual.includes(id) ? actual.filter((x) => x !== id) : [...actual, id]
+    const copia = { ...m }
+    if (nueva.length === 0) delete copia[sec]; else copia[sec] = nueva
+    return copia
+  })
 
   const cambiar = (i, k, v) => setPreguntas((p) => p.map((q, j) => (j === i ? { ...q, [k]: v } : q)))
   const quitar = (i) => setPreguntas((p) => p.filter((_, j) => j !== i))
@@ -32,6 +46,7 @@ export default function Rubrica({ evento, nCalificaciones, recargar }) {
     const nueva = prompt('Nuevo nombre de la sección:', vieja)?.trim()
     if (!nueva || nueva === vieja || secciones.includes(nueva)) return
     setSecciones((x) => x.map((s) => (s === vieja ? nueva : s)))
+    setFichasSec((m) => { const c = { ...m }; if (c[vieja]) { c[nueva] = c[vieja]; delete c[vieja] } return c })
     setPreguntas((p) => p.map((q) => (q.seccion === vieja ? { ...q, seccion: nueva } : q)))
   }
   const quitarSeccion = (s) => {
@@ -39,6 +54,7 @@ export default function Rubrica({ evento, nCalificaciones, recargar }) {
     const n = preguntas.filter((q) => q.seccion === s).length
     if (n > 0 && !confirm(`La sección "${s}" tiene ${n} pregunta(s). ¿Eliminarla junto con sus preguntas?`)) return
     setSecciones((x) => x.filter((y) => y !== s))
+    setFichasSec((m) => { const c = { ...m }; delete c[s]; return c })
     setPreguntas((p) => p.filter((q) => q.seccion !== s))
   }
 
@@ -48,13 +64,20 @@ export default function Rubrica({ evento, nCalificaciones, recargar }) {
     if (limpias.length === 0) return setEstado('Agrega al menos una pregunta.')
     if (Number(min) >= Number(max)) return setEstado('La escala mínima debe ser menor que la máxima.')
     const antes = preguntasDe(evento)
-    const cambioEstructura = limpias.length !== antes.length ||
+    const cambioEstructura = JSON.stringify(fichasSec) !== JSON.stringify(evento.secciones_fichas ?? {}) || limpias.length !== antes.length ||
       limpias.some((q, i) => q.seccion !== antes[i]?.seccion || q.texto !== antes[i]?.texto)
     if (nCalificaciones > 0 && cambioEstructura &&
       !confirm('Ya hay calificaciones registradas. Cambiar, mover o borrar preguntas puede descuadrar los resultados. ¿Continuar?')) return
     setEstado('Guardando…')
     const { error } = await supabase.from('eventos')
-      .update({ rubrica: limpias, secciones, escala_min: Number(min), escala_max: Number(max) }).eq('id', evento.id)
+      .update({
+        rubrica: limpias, secciones, escala_min: Number(min), escala_max: Number(max),
+        // solo fichas que siguen existiendo; sección sin fichas = aplica a todas
+        secciones_fichas: Object.fromEntries(Object.entries(fichasSec)
+          .filter(([s]) => secciones.includes(s))
+          .map(([s, ids]) => [s, ids.filter((id) => fichas.some((f) => f.id === id))])
+          .filter(([, ids]) => ids.length > 0)),
+      }).eq('id', evento.id)
     setEstado(error ? mensajeError(error) : 'Rúbrica guardada ✓')
     if (!error) { setPreguntas(limpias); recargar() }
   }
@@ -73,7 +96,9 @@ export default function Rubrica({ evento, nCalificaciones, recargar }) {
           <label className="etiqueta">Escala máxima</label>
           <input className="input w-24" type="number" value={max} onChange={(e) => setMax(e.target.value)} />
         </div>
-        <p className="pb-2 text-sm text-gray-600">Puntaje máximo del proyecto: <b>{totalMax}</b></p>
+        <p className="pb-2 text-sm text-gray-600">{Object.keys(fichasSec).length
+          ? <>Puntaje máximo: <b>según las secciones de cada ficha</b></>
+          : <>Puntaje máximo del proyecto: <b>{totalMax}</b></>}</p>
         <div className="ml-auto flex items-end gap-2">
           <div>
             <label className="etiqueta">Nueva sección</label>
@@ -87,6 +112,8 @@ export default function Rubrica({ evento, nCalificaciones, recargar }) {
       {secciones.length > 1 && (
         <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
           Cada jurado califica solo las secciones que le asignes en la pestaña <b>Evaluadores</b>.
+          En cada sección elige a qué fichas aplica (por ejemplo, la técnica de Modelado solo a las fichas de Modelado):
+          el jurado solo verá las fichas donde aplica alguna de sus secciones.
           El puntaje del proyecto es la suma de los promedios de cada pregunta.
         </p>
       )}
@@ -103,6 +130,22 @@ export default function Rubrica({ evento, nCalificaciones, recargar }) {
                 {secciones.length > 1 && <button className="rounded-lg bg-white/20 px-2 py-1 text-xs font-semibold hover:bg-white/30" onClick={() => quitarSeccion(s)}>Eliminar</button>}
               </div>
             </div>
+            {secciones.length > 1 && fichas.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1 border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs">
+                <span className="mr-1 font-semibold text-gray-600">Aplica a:</span>
+                <button onClick={() => setFichasSec((m) => { const c = { ...m }; delete c[s]; return c })}
+                  className={`rounded-full border px-2.5 py-0.5 font-semibold ${!(fichasSec[s]?.length) ? 'border-sena bg-sena text-white' : 'border-gray-300 bg-white text-gray-500'}`}>
+                  Todas las fichas</button>
+                {fichas.map((f) => {
+                  const on = fichasSec[s]?.includes(f.id)
+                  return (
+                    <button key={f.id} onClick={() => alternarFicha(s, f.id)}
+                      className={`rounded-full border px-2.5 py-0.5 font-semibold ${on ? 'border-sena bg-sena text-white' : 'border-gray-300 bg-white text-gray-500 hover:border-sena'}`}>
+                      {on ? '✓ ' : ''}{etiquetaGrupo(f)}</button>
+                  )
+                })}
+              </div>
+            )}
             <ol className="space-y-2 p-4">
               {items.map((q) => {
                 numero += 1

@@ -45,3 +45,8 @@ para que las rutas funcionen al recargar.
 - En *Evaluadores* marca qué secciones califica cada jurado (todas marcadas = evalúa todo).
 - Puntaje del proyecto = suma de los promedios de cada pregunta.
 - En *Evaluadores → 📌* asigna cada jurado a fichas completas o a proyectos (ponencias) específicos. Sin asignación, califica todo.
+
+## Rúbricas técnicas por especialidad (secciones por ficha)
+- Ejecuta una vez `supabase/2026-12-14_secciones_por_ficha.sql` en Supabase → SQL Editor (requiere el de 2026-10-20).
+- En *Rúbrica*, cada sección tiene "Aplica a": Todas las fichas o solo algunas (ej. Técnica Modelado → fichas de Modelado).
+- Un jurado solo ve las fichas donde aplica alguna de sus secciones, y solo las preguntas de esa ficha.

@@ -7,7 +7,7 @@ import { preguntasDe, indicesDe, agruparPorSeccion, seccionesDe } from '../../li
 
 export default function Calificar({ evento, ficha, proyecto, evaluador, previa, onVolver, onGuardado }) {
   const preguntas = preguntasDe(evento)
-  const mias = indicesDe(evento, evaluador)          // índices que le tocan a este jurado
+  const mias = indicesDe(evento, evaluador, ficha.id) // preguntas de sus secciones que aplican a esta ficha
   const grupos = agruparPorSeccion(evento, mias)
   const variasSecciones = seccionesDe(evento).length > 1
   const escala = Array.from({ length: evento.escala_max - evento.escala_min + 1 }, (_, i) => evento.escala_min + i)

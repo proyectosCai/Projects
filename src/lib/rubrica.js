@@ -16,9 +16,25 @@ export const preguntasDe = (evento) => {
 export const leCorresponde = (evaluador, seccion) =>
   !evaluador?.secciones || evaluador.secciones.length === 0 || evaluador.secciones.includes(seccion)
 
-/** Índices de las preguntas que le tocan a un evaluador */
-export const indicesDe = (evento, evaluador) =>
-  preguntasDe(evento).map((q, i) => (leCorresponde(evaluador, q.seccion) ? i : -1)).filter((i) => i >= 0)
+/** ¿La sección aplica a esta ficha? (sin fichas configuradas = aplica a todas) */
+export const seccionAplica = (evento, seccion, fichaId) => {
+  const lista = evento?.secciones_fichas?.[seccion]
+  return !fichaId || !Array.isArray(lista) || lista.length === 0 || lista.includes(fichaId)
+}
+
+/** Índices de las preguntas que aplican a una ficha (todas si no se da ficha) */
+export const indicesFicha = (evento, fichaId) =>
+  preguntasDe(evento).map((q, i) => (seccionAplica(evento, q.seccion, fichaId) ? i : -1)).filter((i) => i >= 0)
+
+/** Índices de las preguntas que le tocan a un evaluador en un proyecto de esa ficha */
+export const indicesDe = (evento, evaluador, fichaId = null) =>
+  preguntasDe(evento).map((q, i) => (leCorresponde(evaluador, q.seccion) && seccionAplica(evento, q.seccion, fichaId) ? i : -1)).filter((i) => i >= 0)
+
+/** Puntaje máximo de un proyecto de esa ficha */
+export const maxFicha = (evento, fichaId) => indicesFicha(evento, fichaId).length * evento.escala_max
+
+/** Secciones que aplican a una ficha */
+export const seccionesFicha = (evento, fichaId) => seccionesDe(evento).filter((s) => seccionAplica(evento, s, fichaId))
 
 /** Agrupa las preguntas (con su índice original) por sección, en el orden de las secciones */
 export const agruparPorSeccion = (evento, indices = null) => {

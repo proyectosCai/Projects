@@ -1,6 +1,6 @@
 import { redondear } from './resultados'
 import { etiquetaGrupo, detalleGrupo } from './grupos'
-import { preguntasDe, seccionesDe } from './rubrica'
+import { preguntasDe, seccionesDe, indicesFicha, seccionesFicha } from './rubrica'
 
 const VERDE = 'FF39A900'
 
@@ -24,35 +24,38 @@ export async function exportarExcel(evento, resultados) {
   const preguntas = preguntasDe(evento)
   const secciones = seccionesDe(evento)
   const conSecciones = secciones.length > 1
-  const maxTotal = preguntas.length * evento.escala_max
   const usados = new Set()
 
   // Una hoja por ficha
   for (const f of resultados) {
+    // Solo las secciones y preguntas que aplican a esta ficha
+    const idx = indicesFicha(evento, f.id)
+    const secs = seccionesFicha(evento, f.id)
+    const maxTotal = idx.length * evento.escala_max
     const ws = wb.addWorksheet(nombreHoja(etiquetaGrupo(f), usados))
     ws.addRow([`${evento.nombre} — ${etiquetaGrupo(f)}${detalleGrupo(f) ? ` · ${detalleGrupo(f)}` : ''}`]).font = { bold: true, size: 13 }
     ws.addRow([`Puntaje = suma de los promedios de cada pregunta (máximo ${maxTotal})`]).font = { italic: true, color: { argb: 'FF666666' } }
     ws.addRow([])
     const enc = ws.addRow(['Puesto', 'Proyecto', 'Integrantes', 'N° jurados', 'Puntaje',
-      ...(conSecciones ? secciones : []), ...preguntas.map((_, i) => `P${i + 1}`)])
+      ...(conSecciones ? secs : []), ...idx.map((i) => `P${i + 1}`)])
     estilizarEncabezado(enc)
     for (const p of f.ranking) {
       ws.addRow([p.posicion ?? '—', p.nombre, p.integrantes ?? '', p.nEvaluaciones, p.promedio ?? 'Sin calificar',
-        ...(conSecciones ? secciones.map((sec) => (p.promedio != null ? p.porSeccion[sec] : '')) : []), ...p.porPregunta.map((v) => v ?? '')])
+        ...(conSecciones ? secs.map((sec) => (p.promedio != null ? p.porSeccion[sec] ?? '' : '')) : []), ...idx.map((i) => p.porPregunta[i] ?? '')])
     }
     ws.getColumn(1).width = 8
     ws.getColumn(2).width = 45
     ws.getColumn(3).width = 28
     ws.getColumn(4).width = 11
     ws.getColumn(5).width = 16
-    const base = 6 + (conSecciones ? secciones.length : 0)
-    if (conSecciones) secciones.forEach((_, i) => { ws.getColumn(6 + i).width = 12 })
-    preguntas.forEach((_, i) => { ws.getColumn(base + i).width = 6 })
+    const base = 6 + (conSecciones ? secs.length : 0)
+    if (conSecciones) secs.forEach((_, i) => { ws.getColumn(6 + i).width = 12 })
+    idx.forEach((_, k) => { ws.getColumn(base + k).width = 6 })
     ws.getColumn(2).alignment = { wrapText: true, vertical: 'top' }
     ws.views = [{ state: 'frozen', ySplit: 4 }]
 
     ws.addRow([])
-    preguntas.forEach((q, i) => ws.addRow([`P${i + 1}`, conSecciones ? `[${q.seccion}] ${q.texto}` : q.texto]))
+    idx.forEach((i) => { const q = preguntas[i]; ws.addRow([`P${i + 1}`, conSecciones ? `[${q.seccion}] ${q.texto}` : q.texto]) })
   }
 
   // Detalle de todas las calificaciones

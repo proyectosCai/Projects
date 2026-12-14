@@ -4,7 +4,7 @@ import { calcularResultados } from '../../../lib/resultados'
 import { exportarExcel } from '../../../lib/exportarExcel'
 import { color, degradado } from '../../../lib/colores'
 import Podio from '../../../components/Podio'
-import { preguntasDe, seccionesDe } from '../../../lib/rubrica'
+import { preguntasDe, seccionesDe, maxFicha } from '../../../lib/rubrica'
 import { etiquetaGrupo, detalleGrupo } from '../../../lib/grupos'
 
 
@@ -37,7 +37,6 @@ export default function Resultados({ evento }) {
 
   const resultados = useMemo(() => (datos ? calcularResultados({ evento, ...datos }) : []), [datos, evento])
   const ficha = resultados.find((f) => f.id === fichaSel) ?? resultados[0]
-  const maxTotal = (evento.rubrica ?? []).length * evento.escala_max
 
   const exportar = async () => {
     setExportando(true)
@@ -83,7 +82,7 @@ export default function Resultados({ evento }) {
         <h2 className="text-xl font-bold text-sena-oscuro">{etiquetaGrupo(ficha)}</h2>
         {detalleGrupo(ficha) && <p className="text-sm text-gray-600">{detalleGrupo(ficha)}</p>}
 
-        <Podio ranking={ficha.ranking} maxTotal={maxTotal} />
+        <Podio ranking={ficha.ranking} maxTotal={maxFicha(evento, ficha.id)} />
 
         <div className="mt-5 overflow-x-auto">
           <table className="w-full text-sm">
@@ -121,7 +120,7 @@ function FilaProyecto({ p, evento, abierto, onToggle }) {
           {p.integrantes && <span className="block text-xs text-gray-500">{p.integrantes}</span>}
           {secciones.length > 1 && p.promedio != null && (
             <span className="mt-1 flex flex-wrap gap-1">
-              {secciones.map((sec) => (
+              {Object.keys(p.porSeccion).map((sec) => (
                 <span key={sec} className="rounded-full bg-sena-claro px-2 py-0.5 text-[11px] font-medium text-sena-oscuro">{sec}: {p.porSeccion[sec]}</span>
               ))}
             </span>

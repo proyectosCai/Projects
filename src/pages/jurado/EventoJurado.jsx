@@ -4,7 +4,7 @@ import { guardarEvaluador, leerEvaluador, useEventoJurado } from '../../lib/useE
 import Calificar from './Calificar'
 import { color, degradado } from '../../lib/colores'
 import { etiquetaGrupo, detalleGrupo, tipoGrupo } from '../../lib/grupos'
-import { etiquetaSecciones, asignado, tieneAsignacion } from '../../lib/rubrica'
+import { etiquetaSecciones, asignado, tieneAsignacion, indicesDe } from '../../lib/rubrica'
 
 export default function EventoJurado() {
   const { id } = useParams()
@@ -22,6 +22,8 @@ export default function EventoJurado() {
   const evaluador = evaluadores.find((e) => e.id === evaluadorId)
   // Solo las fichas y proyectos asignados a este jurado
   const fichas = datos.fichas
+    // ...y solo las fichas donde tiene preguntas de su especialidad
+    .filter((f) => indicesDe(evento, evaluador, f.id).length > 0)
     .map((f) => ({ ...f, proyectos: f.proyectos.filter((p) => asignado(evaluador, { ...p, ficha_id: f.id })) }))
     .filter((f) => f.proyectos.length > 0)
 

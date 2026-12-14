@@ -4,6 +4,7 @@ import { supabase, mensajeError } from '../lib/supabase'
 import { rankingPublico } from '../lib/resultados'
 import { color, degradado } from '../lib/colores'
 import Podio from '../components/Podio'
+import { maxFicha } from '../lib/rubrica'
 import { etiquetaGrupo, detalleGrupo, tipoGrupo } from '../lib/grupos'
 
 export default function ResultadosPublicos() {
@@ -37,7 +38,6 @@ export default function ResultadosPublicos() {
   if (!datos) return <p className="text-gray-600">Cargando…</p>
 
   const { evento } = datos
-  const maxTotal = (evento.rubrica ?? []).length * evento.escala_max
   const indice = Math.max(0, resultados.findIndex((f) => f.id === fichaSel))
   const ficha = resultados[indice]
 
@@ -47,7 +47,7 @@ export default function ResultadosPublicos() {
         <Link to="/resultados" className="text-sm font-medium text-sena-oscuro hover:underline">← Resultados</Link>
         <h1 className="text-2xl font-bold text-sena-oscuro sm:text-3xl">{evento.nombre}</h1>
         <p className="text-sm text-gray-700">
-          Puntaje = promedio de las calificaciones de los jurados (máximo {maxTotal}).
+          Puntaje = suma de los promedios de cada pregunta (máximo {maxFicha(evento, ficha?.id)}).
           {evento.activo && <span className="ml-1 font-medium text-amber-700">La evaluación sigue en curso: los resultados pueden cambiar.</span>}
         </p>
       </div>
@@ -75,7 +75,7 @@ export default function ResultadosPublicos() {
               {detalleGrupo(ficha) && <p className="text-sm opacity-90">{detalleGrupo(ficha)}</p>}
             </div>
             <div className="p-5">
-              <Podio ranking={ficha.ranking} maxTotal={maxTotal} />
+              <Podio ranking={ficha.ranking} maxTotal={maxFicha(evento, ficha.id)} />
               {ficha.ranking.length === 0 && <p className="text-gray-600">Esta ficha no tiene proyectos.</p>}
               <ol className="mt-5 space-y-2">
                 {ficha.ranking.map((p) => (
@@ -85,9 +85,9 @@ export default function ResultadosPublicos() {
                     <span className="flex-1">
                       <span className="block font-medium leading-snug">{p.nombre}</span>
                       {p.integrantes && <span className="block text-xs text-gray-500">👥 {p.integrantes}</span>}
-                      {p.promedio != null && maxTotal > 0 && (
+                      {p.promedio != null && maxFicha(evento, ficha.id) > 0 && (
                         <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-gray-200">
-                          <span className="block h-full rounded-full" style={{ width: `${(p.promedio / maxTotal) * 100}%`, background: degradado(color(indice)) }} />
+                          <span className="block h-full rounded-full" style={{ width: `${(p.promedio / maxFicha(evento, ficha.id)) * 100}%`, background: degradado(color(indice)) }} />
                         </span>
                       )}
                     </span>
